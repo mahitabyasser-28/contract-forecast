@@ -1,0 +1,317 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>December contracting forecast</title>
+<style>
+:root{--navy:#1B2A4A;--bg:#F5F7FB;--panel:#fff;--line:#E3E8F0;--fg:#1B2A4A;--muted:#6B7A90;--blue:#3B6FD8;--ok:#1E9E6A;--bad:#D64545;--warn:#D98A1C}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}
+.top{background:var(--navy);color:#fff;padding:20px 24px}
+.top h1{margin:0;font-size:22px;font-weight:600}
+.top p{margin:4px 0 0;color:#B8C4DA;font-size:13px}
+.wrap{max-width:1200px;margin:0 auto;padding:20px 24px 40px;display:flex;flex-direction:column;gap:16px}
+.take{font-size:16px;margin:0;max-width:75ch}
+.take b{font-variant-numeric:tabular-nums}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+select{font:inherit;padding:7px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--fg)}
+.banner{border:1px solid var(--warn);background:#FFF8EC;border-radius:8px;padding:10px 14px;font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.tile .lab{font-size:12px;color:var(--muted)}
+.tile .num{font-size:28px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums}
+.tile .sub{font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.tile.ok .num{color:var(--ok)}.tile.bad .num{color:var(--bad)}.tile.warn .num{color:var(--warn)}
+h2{font-size:16px;margin:0}
+.note{font-size:12px;color:var(--muted);margin:4px 0 12px}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--muted);margin-bottom:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.chart{position:relative;min-height:260px}
+.chart svg{display:block;width:100%}
+.tip{position:absolute;pointer-events:none;background:#fff;border:1px solid var(--line);box-shadow:0 6px 20px rgba(27,42,74,.15);border-radius:8px;padding:8px 10px;font-size:12px;max-width:260px;display:none}
+.tip b{display:block}.tip .m{color:var(--muted)}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px;font-variant-numeric:tabular-nums}
+th{text-align:left;color:var(--muted);font-weight:600;padding:7px 8px;border-bottom:1px solid var(--line);white-space:nowrap;font-size:12px}
+td{padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+.r{text-align:right}
+tr.grp td{background:#EEF2F8;font-weight:600}
+tr.today td{font-weight:600;background:#F1F6FF}
+td.ind{padding-left:22px}
+.c-ok{color:var(--ok)}.c-bad{color:var(--bad)}.c-mut{color:var(--muted)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:12px}
+.empty{font-size:13px;color:var(--muted);padding:6px 0}
+details{font-size:12px;color:var(--muted)}
+.foot{font-size:12px;color:var(--muted)}
+.click tbody tr{cursor:pointer}.click tbody tr:hover td{background:#F6F8FC}
+.tile{cursor:pointer}.tile:hover{border-color:#B8C4DA}.tile:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.dhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.clear{font:inherit;font-size:12px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:5px 12px;color:var(--fg);cursor:pointer}
+.client{unicode-bidi:plaintext;min-width:170px}
+#details-card{scroll-margin-top:12px}
+@media (max-width:520px){.two{grid-template-columns:1fr}.wrap{padding:16px 12px 32px}.tile .num{font-size:24px}}
+</style>
+</head>
+<body>
+<div class="top">
+  <h1>December contracting forecast</h1>
+  <p id="sub"></p>
+</div>
+<div class="wrap">
+  <p class="take" id="take"></p>
+  <div class="bar"><select id="sm" aria-label="Sales manager"></select></div>
+  <div class="banner" id="nodates" hidden>No team leader has entered an expected contract date yet, so the day-by-day plan is empty. It fills in automatically as team leaders add dates to the sheet.</div>
+
+  <section class="tiles" id="tiles"></section>
+
+  <section class="card">
+    <h2>Units expected to contract, day by day</h2>
+    <p class="note">Each bar is the units team leaders expect to sign that day; green is already signed. Point at a bar for the team leaders behind it; click it to list the units.</p>
+    <div class="legend"><span><i style="background:var(--ok)"></i>Contracted</span><span><i style="background:var(--blue)"></i>Expected, not yet signed</span></div>
+    <div class="chart" id="chart"></div>
+  </section>
+
+  <section class="card">
+    <h2>Daily plan to month end</h2>
+    <p class="note">What is expected each day, its value, the running total, and who owns it. Click a day to list its units.</p>
+    <div class="tw"><table class="click"><thead><tr><th>Day</th><th class="r">Units</th><th class="r">Value (EGP)</th><th class="r">Contracted</th><th class="r">Running total</th><th>Team leaders (units)</th></tr></thead><tbody id="daily"></tbody></table></div>
+  </section>
+
+  <div class="two">
+    <section class="card">
+      <h2>Due in the next 3 days</h2>
+      <p class="note">Promised for today and the next two days, not yet contracted.</p>
+      <div class="tw"><table><thead><tr><th>Date</th><th>Client</th><th>Project</th><th class="r">Value (EGP)</th><th>Team leader</th><th>Sales</th></tr></thead><tbody id="due"></tbody></table></div>
+      <p class="empty" id="due-empty" hidden>Nothing is promised for the next 3 days.</p>
+    </section>
+    <section class="card">
+      <h2>Overdue: promised date has passed</h2>
+      <p class="note">Expected date is before today and still not contracted.</p>
+      <div class="tw"><table><thead><tr><th>Promised</th><th>Client</th><th>Project</th><th class="r">Value (EGP)</th><th>Team leader</th><th>Comment</th></tr></thead><tbody id="overdue"></tbody></table></div>
+      <p class="empty" id="overdue-empty" hidden>No overdue units.</p>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>By sales manager and team leader</h2>
+    <p class="note">Feedback = share of units with an expected date or status from the team leader. Committed = expected to sign by month end, including already contracted. Click a row to list its units.</p>
+    <div class="tw"><table class="click"><thead><tr><th>Team leader</th><th class="r">Units</th><th class="r">Value (EGP)</th><th class="r">Feedback</th><th class="r">Committed</th><th class="r">Committed value</th><th class="r">Contracted</th><th class="r">Overdue</th><th class="r">Jan / cancelled</th></tr></thead><tbody id="teams"></tbody></table></div>
+  </section>
+
+  <section class="card" id="details-card">
+    <div class="dhead"><h2>Unit details: <span id="details-title">nothing selected</span></h2><button type="button" class="clear" id="details-clear">Clear</button></div>
+    <p class="note">Click a day, a team leader, a sales manager or a headline box above to list its units here.</p>
+    <div class="tw"><table><thead><tr><th>Client</th><th>Project</th><th>Type</th><th class="r">Value (EGP)</th><th>Resrv. no.</th><th>Team leader</th><th>Sales</th><th>Expected</th><th>Status</th><th>Comment</th></tr></thead><tbody id="details"></tbody></table></div>
+  </section>
+
+  <details>
+    <summary>How the numbers work</summary>
+    <ul>
+      <li>Team leaders fill, per unit: Expected Contract Date, Status (Pending / Contracted / Postponed (Jan) / Cancelled), Actual Contract Date and a comment.</li>
+      <li>Committed: expected date inside the window, or already contracted. Overdue: expected date before today, not contracted, postponed or cancelled. No date: no expected date and still Pending.</li>
+      <li>Values are reservation values in EGP. Oman-Speakol and KSA-Speakol units are left out; Speakol (Egypt) is its own team and sales manager.</li>
+    </ul>
+  </details>
+  <p class="foot" id="foot"></p>
+</div>
+
+<script>
+const DATA = /*__DATA__*/null;
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const pad = (n) => String(n).padStart(2, '0');
+  const now = new Date();
+  const TODAY = now.getFullYear() + '-' + pad(now.getMonth() + 1) + '-' + pad(now.getDate());
+  const START = DATA.start, END = DATA.end;
+  const DAYS = [];
+  for (let d = new Date(START + 'T00:00:00Z'); d.toISOString().slice(0, 10) <= END; d.setUTCDate(d.getUTCDate() + 1)) DAYS.push(d.toISOString().slice(0, 10));
+  const fmtInt = (n) => n.toLocaleString('en-US');
+  const egp = (v) => v >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : v >= 1e3 ? Math.round(v / 1e3) + 'K' : String(Math.round(v));
+  const W = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'], M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const dayLab = (s) => { const d = new Date(s + 'T00:00:00Z'); return W[d.getUTCDay()] + ' ' + pad(d.getUTCDate()) + ' ' + M[d.getUTCMonth()]; };
+  const shortDay = (s) => { const d = new Date(s + 'T00:00:00Z'); return W[d.getUTCDay()] + ' ' + d.getUTCDate(); };
+  const sum = (rs, f) => rs.reduce((a, r) => a + (typeof f === 'function' ? f(r) : r[f]), 0);
+  const bucket = (r) => {
+    const st = (r.status || 'Pending').toLowerCase(), ex = r.expected || '';
+    if (st.startsWith('contracted')) return 'contracted';
+    if (st.startsWith('cancel')) return 'cancelled';
+    if (st.startsWith('postpon') || ex > END) return 'after';
+    if (!ex) return 'nodate';
+    if (ex < TODAY) return 'overdue';
+    return 'expected';
+  };
+  const ALL = DATA.units.map((u) => Object.assign({}, u, {bucket: bucket(u)}));
+  const signDay = (r) => r.bucket === 'contracted' ? (r.actual || r.expected) : (r.bucket === 'expected' || r.bucket === 'overdue') ? r.expected : null;
+  const isCommitted = (r) => r.bucket === 'contracted' || ((r.bucket === 'expected' || r.bucket === 'overdue') && r.expected <= END);
+
+  $('sub').textContent = 'Uncontracted reservations · ' + dayLab(START) + ' → ' + dayLab(END) + ' · updated ' + DATA.built + ' (Cairo)';
+  $('foot').textContent = 'Data: ' + DATA.source + ', read ' + DATA.built + ' Cairo time. Refreshes automatically.';
+
+  const sel = $('sm');
+  const sms = Array.from(new Set(ALL.map((u) => u.sm))).sort();
+  sel.append(new Option('All sales managers', ''), ...sms.map((s) => new Option(s, s)));
+  const fromHash = decodeURIComponent(location.hash.slice(1));
+  if (sms.includes(fromHash)) sel.value = fromHash;
+  sel.onchange = () => { history.replaceState(null, '', sel.value ? '#' + encodeURIComponent(sel.value) : location.pathname); render(); };
+  window.addEventListener('resize', () => drawChart(lastDaily));
+
+  const td = (tr, text, cls) => { const c = tr.insertCell(); c.textContent = text; if (cls) c.className = cls; return c; };
+  let lastDaily = [];
+
+  function render() {
+    const U = ALL.filter((u) => !sel.value || u.sm === sel.value);
+    const by = (b) => U.filter((u) => u.bucket === b);
+    const com = U.filter(isCommitted);
+    const k = {units: U.length, value: sum(U, 'value'), committed: com.length, cv: sum(com, 'value'),
+      contracted: by('contracted').length, ctv: sum(by('contracted'), 'value'), overdue: by('overdue').length, ov: sum(by('overdue'), 'value'),
+      nodate: by('nodate').length, nv: sum(by('nodate'), 'value'), after: by('after').length, cancelled: by('cancelled').length};
+
+    const take = $('take'); take.replaceChildren();
+    const b = (t) => { const e = document.createElement('b'); e.textContent = t; return e; };
+    take.append(b(fmtInt(k.committed)), ' of ', b(fmtInt(k.units)), ' uncontracted units (', b('EGP ' + egp(k.value)), ') are committed to sign by ' + dayLab(END).slice(4) + '. ',
+      b(fmtInt(k.contracted)), ' are already contracted, ', b(fmtInt(k.overdue)), ' are past their promised date, and ', b(fmtInt(k.nodate)), ' still have no date from their team leader.');
+    $('nodates').hidden = !(k.units && k.nodate === k.units);
+
+    const tiles = [
+      ['Uncontracted units', k.units, 'EGP ' + egp(k.value), '', 'all|'],
+      ['Committed by month end', k.committed, 'EGP ' + egp(k.cv), '', 'bucket|committed'],
+      ['Contracted so far', k.contracted, 'EGP ' + egp(k.ctv), 'ok', 'bucket|contracted'],
+      ['Overdue (date passed)', k.overdue, 'EGP ' + egp(k.ov), 'bad', 'bucket|overdue'],
+      ['No date from team leader', k.nodate, 'EGP ' + egp(k.nv), 'warn', 'bucket|nodate'],
+      ['Pushed to January', k.after, k.cancelled + ' cancelled', '', 'bucket|after'],
+    ];
+    $('tiles').replaceChildren(...tiles.map(([lab, n, s, cls, p]) => {
+      const c = document.createElement('div'); c.className = 'card tile ' + cls;
+      c.tabIndex = 0; c.setAttribute('role', 'button'); c.setAttribute('aria-label', lab + ': show units');
+      c.onclick = () => pick(p); c.onkeydown = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(p); } };
+      const l = document.createElement('div'); l.className = 'lab'; l.textContent = lab;
+      const v = document.createElement('div'); v.className = 'num'; v.textContent = fmtInt(n);
+      const x = document.createElement('div'); x.className = 'sub'; x.textContent = s;
+      c.append(l, v, x); return c;
+    }));
+
+    let cum = 0;
+    const daily = DAYS.map((day) => {
+      const rs = U.filter((r) => signDay(r) === day); cum += rs.length;
+      const cnt = {}; rs.forEach((r) => { cnt[r.tl] = (cnt[r.tl] || 0) + 1; });
+      return {day, n: rs.length, v: sum(rs, 'value'), c: rs.filter((r) => r.bucket === 'contracted').length, cum,
+        who: Object.entries(cnt).sort((a, b) => b[1] - a[1]).map(([t, c]) => t + ' (' + c + ')').join(', ')};
+    });
+    lastDaily = daily;
+    const tb = $('daily'); tb.replaceChildren();
+    daily.forEach((d) => {
+      const tr = tb.insertRow(); if (d.day === TODAY) tr.className = 'today';
+      tr.onclick = () => pick('day|' + d.day);
+      td(tr, dayLab(d.day) + (d.day === TODAY ? ' · today' : '')); td(tr, d.n, 'r'); td(tr, d.v ? egp(d.v) : '–', 'r');
+      td(tr, d.c, 'r' + (d.c ? ' c-ok' : '')); td(tr, d.cum, 'r'); td(tr, d.who || '–', d.who ? '' : 'c-mut');
+    });
+    drawChart(daily);
+
+    const end3 = new Date(TODAY + 'T00:00:00Z'); end3.setUTCDate(end3.getUTCDate() + 2);
+    const last = end3.toISOString().slice(0, 10);
+    const due = U.filter((r) => r.bucket === 'expected' && r.expected >= TODAY && r.expected <= last).sort((a, b) => a.expected.localeCompare(b.expected) || b.value - a.value);
+    const dt = $('due'); dt.replaceChildren();
+    due.forEach((r) => { const tr = dt.insertRow(); td(tr, dayLab(r.expected)); td(tr, r.client || '–', 'client'); td(tr, r.project); td(tr, egp(r.value), 'r'); td(tr, r.tl); td(tr, r.sales); });
+    $('due-empty').hidden = due.length > 0;
+
+    const od = by('overdue').sort((a, b) => a.expected.localeCompare(b.expected) || b.value - a.value);
+    const ot = $('overdue'); ot.replaceChildren();
+    od.forEach((r) => { const tr = ot.insertRow(); td(tr, dayLab(r.expected), 'c-bad'); td(tr, r.client || '–', 'client'); td(tr, r.project); td(tr, egp(r.value), 'r'); td(tr, r.tl); td(tr, r.comment || '–', r.comment ? '' : 'c-mut'); });
+    $('overdue-empty').hidden = od.length > 0;
+
+    const teams = {};
+    U.forEach((r) => { (teams[r.sm] = teams[r.sm] || {}); (teams[r.sm][r.tl] = teams[r.sm][r.tl] || []).push(r); });
+    const tt = $('teams'); tt.replaceChildren();
+    const pct = (a, b) => b ? Math.round(100 * a / b) + '%' : '–';
+    const stats = (rs) => { const c = rs.filter(isCommitted); return {u: rs.length, v: sum(rs, 'value'), fb: rs.filter((r) => r.bucket !== 'nodate').length, c: c.length, cv: sum(c, 'value'),
+      k: rs.filter((r) => r.bucket === 'contracted').length, o: rs.filter((r) => r.bucket === 'overdue').length, a: rs.filter((r) => r.bucket === 'after' || r.bucket === 'cancelled').length}; };
+    const row = (name, s, grp) => {
+      const tr = tt.insertRow(); if (grp) tr.className = 'grp';
+      tr.onclick = () => pick((grp ? 'sm|' : 'tl|') + name);
+      td(tr, name, grp ? '' : 'ind'); td(tr, s.u, 'r'); td(tr, egp(s.v), 'r'); td(tr, pct(s.fb, s.u), 'r' + (!grp && s.fb === 0 ? ' c-bad' : ''));
+      td(tr, s.c, 'r'); td(tr, s.cv ? egp(s.cv) : '–', 'r'); td(tr, s.k, 'r' + (s.k && !grp ? ' c-ok' : '')); td(tr, s.o, 'r' + (s.o && !grp ? ' c-bad' : '')); td(tr, s.a, 'r');
+    };
+    Object.keys(teams).sort().forEach((sm) => {
+      row(sm, stats(Object.values(teams[sm]).flat()), true);
+      Object.entries(teams[sm]).map(([tl, rs]) => [tl, stats(rs)]).sort((a, b) => b[1].c - a[1].c || b[1].u - a[1].u).forEach(([tl, s]) => row(tl, s, false));
+    });
+    lastU = U;
+    renderDetails();
+  }
+
+  let current = '', lastU = [];
+  const LABELS = {committed: 'committed by month end', contracted: 'contracted', overdue: 'overdue', nodate: 'no date yet', after: 'January / cancelled'};
+  function pick(p) { current = p; renderDetails(); $('details-card').scrollIntoView({behavior: 'smooth', block: 'start'}); }
+  $('details-clear').onclick = () => { current = ''; renderDetails(); };
+  function renderDetails() {
+    const tb = $('details'); tb.replaceChildren();
+    const i = current.indexOf('|');
+    if (i < 0) { $('details-title').textContent = 'nothing selected'; return; }
+    const kind = current.slice(0, i), val = current.slice(i + 1);
+    const test = {all: () => true, day: (r) => signDay(r) === val, tl: (r) => r.tl === val, sm: (r) => r.sm === val,
+      bucket: (r) => val === 'committed' ? isCommitted(r) : val === 'after' ? (r.bucket === 'after' || r.bucket === 'cancelled') : r.bucket === val}[kind];
+    const rs = lastU.filter(test).sort((a, b) => b.value - a.value);
+    const name = kind === 'all' ? 'all units' : kind === 'day' ? dayLab(val) : kind === 'bucket' ? LABELS[val] : val;
+    $('details-title').textContent = name + ' · ' + rs.length + ' units · EGP ' + egp(sum(rs, 'value'));
+    rs.forEach((r) => {
+      const tr = tb.insertRow();
+      td(tr, r.client || '–', 'client'); td(tr, r.project); td(tr, r.type); td(tr, egp(r.value), 'r'); td(tr, r.resv); td(tr, r.tl); td(tr, r.sales);
+      td(tr, r.expected ? dayLab(r.expected) : '–', r.bucket === 'overdue' ? 'c-bad' : r.expected ? '' : 'c-mut');
+      td(tr, r.status, r.bucket === 'contracted' ? 'c-ok' : ''); td(tr, r.comment || '–', r.comment ? '' : 'c-mut');
+    });
+  }
+
+  function drawChart(data) {
+    const el = $('chart'); el.replaceChildren();
+    const NS = 'http://www.w3.org/2000/svg';
+    const mk = (tag, at, parent) => { const e = document.createElementNS(NS, tag); for (const k in at) e.setAttribute(k, at[k]); (parent || svg).appendChild(e); return e; };
+    const Wd = Math.max(280, el.clientWidth), H = 260, m = {t: 22, r: 8, b: 28, l: 30};
+    const svg = document.createElementNS(NS, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${Wd} ${H}`); svg.setAttribute('height', H); svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', 'Units expected to contract per day');
+    el.appendChild(svg);
+    const max = Math.max(4, ...data.map((d) => d.n)), top = Math.ceil(max / 4) * 4;
+    const y = (v) => H - m.b - (H - m.t - m.b) * v / top;
+    const step = (Wd - m.l - m.r) / data.length, bw = step * 0.7;
+    for (let i = 0; i <= 4; i++) {
+      const v = top * i / 4;
+      mk('line', {x1: m.l, x2: Wd - m.r, y1: y(v), y2: y(v), stroke: '#E3E8F0'});
+      mk('text', {x: m.l - 6, y: y(v) + 4, 'text-anchor': 'end', 'font-size': 11, fill: '#6B7A90'}).textContent = v;
+    }
+    const tip = document.createElement('div'); tip.className = 'tip'; el.appendChild(tip);
+    data.forEach((d, i) => {
+      const x = m.l + i * step + (step - bw) / 2;
+      mk('rect', {x, width: bw, y: y(d.n), height: y(0) - y(d.n), fill: '#3B6FD8', rx: 2});
+      mk('rect', {x, width: bw, y: y(d.c), height: y(0) - y(d.c), fill: '#1E9E6A', rx: 2});
+      if (d.n) mk('text', {x: x + bw / 2, y: y(d.n) - 5, 'text-anchor': 'middle', 'font-size': 11, fill: '#1B2A4A'}).textContent = d.n;
+      if (Wd >= 520 || i % 2 === 0) mk('text', {x: x + bw / 2, y: H - m.b + 16, 'text-anchor': 'middle', 'font-size': 11, fill: '#6B7A90'}).textContent = shortDay(d.day);
+      if (d.day === TODAY) {
+        mk('line', {x1: x + bw / 2, x2: x + bw / 2, y1: m.t - 6, y2: H - m.b, stroke: '#9AA8BE', 'stroke-dasharray': '3 3'});
+        mk('text', {x: x + bw / 2, y: m.t - 9, 'text-anchor': 'middle', 'font-size': 11, fill: '#6B7A90'}).textContent = 'Today';
+      }
+      const hit = mk('rect', {x: m.l + i * step, width: step, y: m.t, height: H - m.t - m.b, fill: 'transparent'});
+      const show = (ev) => {
+        tip.replaceChildren();
+        const t = document.createElement('b'); t.textContent = dayLab(d.day);
+        const a = document.createElement('div'); a.textContent = d.n + ' units · EGP ' + egp(d.v);
+        const c = document.createElement('div'); c.className = 'm'; c.textContent = d.c + ' contracted · running total ' + d.cum;
+        tip.append(t, a, c);
+        if (d.who) { const w = document.createElement('div'); w.className = 'm'; w.textContent = d.who; tip.append(w); }
+        tip.style.display = 'block';
+        const r = el.getBoundingClientRect(), px = ev.clientX - r.left, py = ev.clientY - r.top;
+        tip.style.left = Math.min(Math.max(0, px + 12), el.clientWidth - tip.offsetWidth) + 'px';
+        tip.style.top = Math.max(0, py - 10) + 'px';
+      };
+      hit.addEventListener('pointerenter', show); hit.addEventListener('pointermove', show); hit.addEventListener('pointerdown', show);
+      hit.addEventListener('pointerleave', () => { tip.style.display = 'none'; });
+      hit.style.cursor = 'pointer'; hit.addEventListener('click', () => pick('day|' + d.day));
+    });
+  }
+
+  render();
+})();
+</script>
+</body>
+</html>
